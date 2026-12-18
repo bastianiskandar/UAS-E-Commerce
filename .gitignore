@@ -1,0 +1,61 @@
+node_modules/
+.next/
+.next-prod/
+.next-portable/
+
+# Launcher and Android build output (rebuilt by tools/*)
+/Coopera.exe
+/Arta.exe
+tools/android/build/
+tools/portable/build/
+# APK signing key — keep a backup; if it is lost, phones must uninstall the old app before updating.
+*.keystore
+out/
+build/
+dist/
+dist.zip
+
+.env
+.env.local
+.env*.local
+
+.DS_Store
+*.pem
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.next-dev-*.log
+
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+# Superseded by .eslintrc.json (with the dot)
+eslintrc.json
+
+# AI tools & editor configs — not part of the repo
+.agent/
+.claude/
+.codebuddy/
+.codex/
+.continue/
+.cursor/
+.gemini/
+.github/
+.kiro/
+.opencode/
+.qoder/
+.roo/
+.trae/
+.windsurf/
+skills/
+SKILL.md
+
+# Dataset and docs
+docs/
+raw/
+
+# Local PostgreSQL (binaries + data) used in development and bundled into the portable build
+tools/postgres/pgsql/
+tools/postgres/data/
+tools/postgres/*.log

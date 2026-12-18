@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: coopera_app
+      POSTGRES_PASSWORD: coopera_dev_password
+      POSTGRES_DB: coopera
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - coopera_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coopera_app -d coopera"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  coopera_pgdata:
+    name: coopera_pgdata
