@@ -10,6 +10,7 @@ import {
   bigserial,
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -26,6 +27,15 @@ import {
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- Drizzle column builder types are inferred
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
+
+// Durable product photos for serverless deployments with a read-only filesystem.
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+export const productImages = pgTable('product_images', {
+  name: text('name').primaryKey(),
+  contentType: text('content_type').notNull(),
+  data: bytea('data').notNull(),
+  createdAt: createdAt(),
+});
 
 /* ── Enums ──────────────────────────────────────────────────────── */
 

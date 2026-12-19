@@ -1,4 +1,5 @@
 node_modules/
+.report-build/
 .next/
 .next-prod/
 .next-portable/

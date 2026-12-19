@@ -361,6 +361,8 @@ export async function expireStaleOrders(beforeExpire?: (code: string) => Promise
         await beforeExpire(code);
       } catch (err) {
         console.error('[orders] payment re-check failed for', code, err);
+          // Keep the reservation until the payment provider can be checked.
+          continue;
       }
     }
     await db.transaction(async (tx) => {

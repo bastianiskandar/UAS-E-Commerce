@@ -14,6 +14,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:seed": "node scripts/db-seed.mjs",
+    "db:seed:demo": "node scripts/db-seed.mjs --deploy",
     "db:setup": "npm run db:init && npm run db:migrate && npm run db:seed"
   },
   "dependencies": {

@@ -11,6 +11,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 export interface MidtransConfig {
   serverKey: string;
   clientKey: string;
+  signatureSecretKey: string;
   isProduction: boolean;
   snapJsUrl: string;
 }
@@ -23,6 +24,8 @@ export function midtransConfig(): MidtransConfig | null {
   return {
     serverKey,
     clientKey,
+    // Older Midtrans accounts used the server key for notification signatures.
+    signatureSecretKey: process.env.MIDTRANS_SIGNATURE_SECRET_KEY?.trim() || serverKey,
     isProduction,
     snapJsUrl: isProduction ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js',
   };
@@ -103,10 +106,10 @@ export async function getTransactionStatus(c: MidtransConfig, orderId: string): 
   return body;
 }
 
-/** signature_key = SHA512(order_id + status_code + gross_amount + server key). */
+/** signature_key = SHA512(order_id + status_code + gross_amount + signature secret key). */
 export function isValidSignature(c: MidtransConfig, n: MidtransStatus): boolean {
   if (!n.signature_key) return false;
-  const expected = createHash('sha512').update(`${n.order_id}${n.status_code}${n.gross_amount}${c.serverKey}`).digest('hex');
+  const expected = createHash('sha512').update(`${n.order_id}${n.status_code}${n.gross_amount}${c.signatureSecretKey}`).digest('hex');
   const a = Buffer.from(expected);
   const b = Buffer.from(n.signature_key);
   return a.length === b.length && timingSafeEqual(a, b);

@@ -91,6 +91,7 @@ Isi di `.env.local`:
 ```
 MIDTRANS_SERVER_KEY=...      # dari dashboard.sandbox.midtrans.com > Settings > Access Keys
 MIDTRANS_CLIENT_KEY=...
+MIDTRANS_SIGNATURE_SECRET_KEY=... # Signature Secret Key dari dashboard Midtrans
 MIDTRANS_IS_PRODUCTION=0     # 1 setelah akun produksi Midtrans aktif
 ```
 
@@ -104,6 +105,8 @@ MIDTRANS_IS_PRODUCTION=0     # 1 setelah akun produksi Midtrans aktif
 - Jika toko dipasang online, isi Payment Notification URL di dashboard Midtrans:
   `https://domain-anda/api/payments/midtrans`. Notifikasi diverifikasi dengan signature SHA-512
   dan jumlah bayar dicocokkan sebelum pesanan ditandai lunas.
+- Akun Midtrans lama dapat memakai Server Key untuk verifikasi notifikasi bila Signature Secret Key belum tersedia.
+  Untuk akun baru, isi `MIDTRANS_SIGNATURE_SECRET_KEY` sesuai dashboard.
 
 ## Pengiriman RajaOngkir
 
@@ -117,6 +120,45 @@ RAJAONGKIR_COURIERS=jne:pos:tiki:jnt:sicepat
 ```
 
 - Tanpa `RAJAONGKIR_API_KEY`, sistem memakai `RAJAONGKIR_SIMULATION=1` untuk simulasi tarif kurir domestik agar alur checkout tetap dapat diuji di lokal. Mode simulasi otomatis nonaktif saat kunci RajaOngkir diisi.
+
+## Deploy ke Vercel dengan Neon
+
+Coopera memakai PostgreSQL dan Drizzle. Neon menyediakan PostgreSQL terkelola tanpa Supabase.
+Database Docker lokal tetap dapat dipakai untuk pengembangan.
+
+1. Buat proyek Vercel dari repository ini. Di Marketplace pilih Neon, buat database baru
+   di Singapore bila tersedia, lalu hubungkan ke proyek. Gunakan connection string PostgreSQL
+   yang memiliki kredensial dan TLS (`sslmode=require`) sebagai `DATABASE_URL`.
+   Untuk koneksi tanpa password dari integrasi native, ikuti petunjuk integrasi Neon untuk
+   token dinamis atau gunakan connection string berpassword dari dashboard Neon.
+2. Di Settings → Environment Variables, isi `DATABASE_URL`, `COOKIE_SECURE=1`,
+   `CRON_SECRET` dengan nilai acak panjang, serta `MIDTRANS_SERVER_KEY`,
+   `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_SIGNATURE_SECRET_KEY` dari dashboard Midtrans.
+   Untuk sandbox gunakan `MIDTRANS_IS_PRODUCTION=0`. Jangan simpan kunci di Git.
+3. Untuk layanan sungguhan, set `PAYMENT_SIMULATION=0` dan `RAJAONGKIR_SIMULATION=0`.
+   Isi `RAJAONGKIR_API_KEY` dan pengaturan asal/kurir jika memakai ongkir langsung.
+   Jika layanan pengiriman belum tersedia, simulasi ongkir hanya untuk demo.
+4. Setelah proyek Vercel terhubung lewat CLI, jalankan migrasi pada lingkungan tujuan:
+
+   ```powershell
+   vercel env run -e production -- npm run db:migrate
+   ```
+
+   Perintah menerapkan migrasi yang belum tercatat. Jangan arahkan ke database lokal
+   bila tujuannya database Neon. Untuk proyek baru yang khusus demo, set
+   `SEED_DEMO_DATA=1` dan `SEED_PASSWORD` unik minimal 12 karakter di Vercel, lalu jalankan
+   `vercel env run -e production -- npm run db:seed:demo`. Perintah ini menolak database
+   yang sudah berisi data. Setelah selesai, hapus variabel seed atau set ke 0.
+   Akun demo memiliki nomor HP yang tercantum di atas. Gunakan password unik dan
+   jangan aktifkan akun demo pada toko publik sungguhan.
+5. Deploy proyek dan atur Payment Notification URL di Midtrans ke
+   `https://domain-anda.vercel.app/api/payments/midtrans`. Perubahan variabel Vercel
+   berlaku pada deployment baru. Uji transaksi di sandbox sebelum memakai kunci produksi.
+
+Foto produk baru pada Vercel disimpan di PostgreSQL agar bertahan antar permintaan.
+Foto unggahan lama di folder lokal perlu dipindahkan terpisah bila dipakai di Neon.
+Jadwal harian `vercel.json` memanggil pembersihan pesanan kedaluwarsa dengan
+`CRON_SECRET`. Halaman pesanan juga memeriksa kedaluwarsa saat dibuka.
 
 ## Keamanan
 

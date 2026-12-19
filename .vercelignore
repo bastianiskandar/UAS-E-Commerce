@@ -1,0 +1,12 @@
+.env*
+!.env.example
+.codex*
+*.log
+*.tsbuildinfo
+.next*
+.report-build/
+Laporan/
+Screenshot-Coopera/
+public/uploads/
+tools/postgres/data/
+tools/postgres/pgsql/

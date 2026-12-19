@@ -13,12 +13,17 @@ if (!url) {
   process.exit(1);
 }
 const host = new URL(url).hostname;
-if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !process.argv.includes('--allow-remote')) {
+const deploySeed = process.argv.includes('--deploy');
+if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !deploySeed && !process.argv.includes('--allow-remote')) {
   console.error(`Refusing to wipe a non-local database (${host}). Pass --allow-remote if you really mean it.`);
   process.exit(1);
 }
 
-const PASSWORD = 'Koperasi#2026';
+const PASSWORD = deploySeed ? env.SEED_PASSWORD : 'Koperasi#2026';
+if (deploySeed && (env.SEED_DEMO_DATA !== '1' || !PASSWORD || PASSWORD.length < 12 || PASSWORD === 'Koperasi#2026')) {
+  console.error('Seed deploy memerlukan SEED_DEMO_DATA=1 dan SEED_PASSWORD unik minimal 12 karakter.');
+  process.exit(1);
+}
 const NOW = Date.now();
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -97,8 +102,22 @@ const q = (text, values) => client.query(text, values);
 
 try {
   await q('BEGIN');
-  await q(`TRUNCATE audit_logs, order_events, payments, order_items, orders, cart_items, deposits, products,
-           categories, farmers, sessions, users, settings RESTART IDENTITY CASCADE`);
+  if (deploySeed) {
+    // Never clear a deployed database. Lock the tables while checking and seeding.
+    await q(`LOCK TABLE audit_logs, order_events, payments, order_items, orders, cart_items, deposits, products,
+             categories, farmers, sessions, users, settings, product_images IN EXCLUSIVE MODE`);
+    const { rows } = await q(`SELECT EXISTS (
+      SELECT 1 FROM users UNION ALL SELECT 1 FROM products UNION ALL SELECT 1 FROM categories
+      UNION ALL SELECT 1 FROM farmers UNION ALL SELECT 1 FROM settings UNION ALL SELECT 1 FROM orders
+      UNION ALL SELECT 1 FROM deposits UNION ALL SELECT 1 FROM product_images
+      UNION ALL SELECT 1 FROM audit_logs UNION ALL SELECT 1 FROM sessions
+    ) AS occupied`);
+    if (rows[0].occupied) throw new Error('Seed deploy dibatalkan karena database sudah berisi data. Tidak ada data yang dihapus.');
+  } else {
+    if (process.env.VERCEL === '1') throw new Error('Seed destruktif tidak boleh dijalankan di Vercel.');
+    await q(`TRUNCATE audit_logs, order_events, payments, order_items, orders, cart_items, deposits, products,
+             categories, farmers, sessions, users, settings RESTART IDENTITY CASCADE`);
+  }
 
   for (const [key, value] of Object.entries(STORE)) {
     await q('INSERT INTO settings (key, value) VALUES ($1, $2)', [key, value]);
@@ -289,7 +308,7 @@ try {
   await client.end();
 }
 
-console.log('\nDone. Demo accounts (password for all: ' + PASSWORD + ')');
+console.log(deploySeed ? '\nSeed demo deploy selesai.' : '\nDone. Demo accounts (password for all: ' + PASSWORD + ')');
 for (const u of USERS) {
   const local = '0' + u.phone.slice(3);
   console.log(`  ${u.role.padEnd(9)} ${u.name.padEnd(18)} ${local.replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3')}`);

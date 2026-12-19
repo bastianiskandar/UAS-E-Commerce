@@ -14,17 +14,21 @@ const globalForDb = globalThis as unknown as { coopPool?: Pool; coopDb?: Databas
 function createPool(): Pool {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set. Run `npm run db:init` first.');
-  return new Pool({ connectionString: url, max: 10, idleTimeoutMillis: 30_000 });
+  return new Pool({
+    connectionString: url,
+    max: process.env.VERCEL === '1' ? 3 : 10,
+    idleTimeoutMillis: process.env.VERCEL === '1' ? 10_000 : 30_000,
+    connectionTimeoutMillis: 10_000,
+    allowExitOnIdle: true,
+  });
 }
 
 function getDb(): Database {
   if (globalForDb.coopDb) return globalForDb.coopDb;
   const pool = globalForDb.coopPool ?? createPool();
   const instance = drizzle(pool, { schema });
-  if (process.env.NODE_ENV !== 'production') {
-    globalForDb.coopPool = pool;
-    globalForDb.coopDb = instance;
-  }
+  globalForDb.coopPool = pool;
+  globalForDb.coopDb = instance;
   return instance;
 }
 
