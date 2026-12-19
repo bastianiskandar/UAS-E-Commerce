@@ -60,3 +60,5 @@ raw/
 tools/postgres/pgsql/
 tools/postgres/data/
 tools/postgres/*.log
+
+.env*

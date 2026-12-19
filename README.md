@@ -114,12 +114,19 @@ Isi di `.env.local`:
 
 ```
 RAJAONGKIR_API_KEY=...       # API key RajaOngkir V2 (rajaongkir.komerce.id)
-RAJAONGKIR_ORIGIN_ID=17471   # ID destinasi asal gudang koperasi
-RAJAONGKIR_ORIGIN_LABEL=Kota Serang, Banten (Gudang Koperasi)
+RAJAONGKIR_ORIGIN_ID=18637   # Contoh wilayah gudang demo, Cimuncang, Serang
+RAJAONGKIR_ORIGIN_LABEL=Cimuncang, Serang, Banten 42111 (Gudang Koperasi)
 RAJAONGKIR_COURIERS=jne:pos:tiki:jnt:sicepat
 ```
 
 - Tanpa `RAJAONGKIR_API_KEY`, sistem memakai `RAJAONGKIR_SIMULATION=1` untuk simulasi tarif kurir domestik agar alur checkout tetap dapat diuji di lokal. Mode simulasi otomatis nonaktif saat kunci RajaOngkir diisi.
+- Sesuaikan ID asal dengan kelurahan gudang sebenarnya sebelum memakai tarif untuk pengiriman nyata. Pelacakan membutuhkan nomor resi yang valid.
+
+## Demo online dan laporan
+
+- Website demo tersedia di [Coopera](https://coopera-smoky.vercel.app).
+- Pembayaran menggunakan Midtrans Sandbox. Notifikasi pembayaran diarahkan ke `/api/payments/midtrans`.
+- Laporan presentasi dan tangkapan layar tersedia di folder `Laporan`.
 
 ## Deploy ke Vercel dengan Neon
 
